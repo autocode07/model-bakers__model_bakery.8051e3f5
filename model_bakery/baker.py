@@ -652,30 +652,34 @@ class Baker(Generic[M]):
             setattr(instance, k, v)
 
     def _handle_one_to_many(self, instance: Model, attrs: Dict[str, Any]):
-        for key, values in attrs.items():
-            manager = getattr(instance, key)
-
+        for field_name, values in attrs.items():
             if callable(values):
                 values = values()
-
-            for value in values:
-                # Django will handle any operation to persist nested non-persisted FK because
-                # save doesn't do so and, thus, raises constraint errors. That's why save()
-                # only gets called if the object doesn't have a pk and also doesn't hold fk
-                # pointers.
-                fks = any(
-                    fk
-                    for fk in value._meta.fields
-                    if isinstance(fk, (ForeignKey, OneToOneField))
-                )
-                if not value.pk and not fks:
-                    value.save()
-
-            try:
-                manager.set(values, bulk=False, clear=True)
-            except TypeError:
-                # for many-to-many relationships the bulk keyword argument doesn't exist
-                manager.set(values, clear=True)
+        
+            if is_iterator(values):
+                values = list(values)
+        
+            if not isinstance(values, (list, tuple)):
+                values = [values]
+        
+            # Get the related field descriptor
+            field_descriptor = getattr(instance.__class__, field_name)
+            related_manager = getattr(instance, field_name)
+        
+            # Get the foreign key field name that points back to this instance
+            reverse_field_name = field_descriptor.rel.field.name
+        
+            for related_obj in values:
+                if related_obj is not None:
+                    # Set the foreign key to point to our instance
+                    setattr(related_obj, reverse_field_name, instance)
+                
+                    # Save the related object if it doesn't have a pk yet
+                    if not related_obj.pk:
+                        save_kwargs = {}
+                        if self._using:
+                            save_kwargs['using'] = self._using
+                        related_obj.save(**save_kwargs)
 
     def _handle_m2m(self, instance: Model):
         for key, values in self.m2m_dict.items():
