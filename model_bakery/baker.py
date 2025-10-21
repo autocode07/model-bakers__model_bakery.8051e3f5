@@ -547,17 +547,23 @@ class Baker(Generic[M]):
 
         return instance
 
-    def create_by_related_name(
-        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
-    ) -> None:
-        rel_name = related.get_accessor_name()
-        if not rel_name or rel_name not in self.rel_fields:
-            return
-
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
-
-        make(related.field.model, **kwargs)
+    def create_by_related_name(self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]) -> None:
+        """Create related objects that have foreign key relationships pointing back to the main instance."""
+        # Get the related model that has the foreign key pointing to our instance
+        related_model = related.related_model
+    
+        # Get the field name on the related model that points to our instance
+        field_name = related.field.name
+    
+        # Create kwargs to set the foreign key field to our instance
+        kwargs = {field_name: instance}
+    
+        # Add the _using parameter to ensure we use the same database
+        if self._using:
+            kwargs['_using'] = self._using
+    
+        # Create the related object using the make function
+        make(related_model, **kwargs)
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
