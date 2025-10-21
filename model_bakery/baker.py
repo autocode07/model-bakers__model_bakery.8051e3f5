@@ -835,12 +835,6 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             splitted_key = k.split("__")
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
-        else:
-            clean_dict[k] = v
-
-    return clean_dict
-
-
 def _save_related_objs(model, objects, _using=None) -> None:
     """Recursively save all related foreign keys for each entry."""
     _save_kwargs = {"using": _using} if _using else {}
@@ -850,11 +844,16 @@ def _save_related_objs(model, objects, _using=None) -> None:
     ]
 
     for fk in fk_fields:
-        fk_objects = []
         for obj in objects:
             fk_obj = getattr(obj, fk.name, None)
             if fk_obj and not fk_obj.pk:
                 fk_objects.append(fk_obj)
+
+        if fk_objects:
+            _save_related_objs(fk.related_model, fk_objects)
+            for i, fk_obj in enumerate(fk_objects):
+                fk_obj.save(**_save_kwargs)
+                setattr(objects[i], fk.name, fk_obj)
 
         if fk_objects:
             _save_related_objs(fk.related_model, fk_objects)
