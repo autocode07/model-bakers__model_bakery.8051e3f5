@@ -260,12 +260,12 @@ def _fk_model(field: Field) -> Tuple[str, Optional[Model]]:
         return ("model", field.related.parent_model)
 
 
-def _prepare_related(
-    model: str, _create_files=False, **attrs: Any
-) -> Union[Model, List[Model]]:
+def _prepare_related(model: str, _create_files=False, **attrs: Any) ->Union[
+    Model, List[Model]]:
+    """TODO: Implement this function"""
     from .baker import prepare
-
-    return prepare(model, **attrs)
+    
+    return prepare(model, _create_files=_create_files, **attrs)
 
 
 def gen_related(model, _create_files=False, **attrs):
