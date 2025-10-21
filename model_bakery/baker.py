@@ -553,12 +553,6 @@ class Baker(Generic[M]):
         rel_name = related.get_accessor_name()
         if not rel_name or rel_name not in self.rel_fields:
             return
-
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
-
-        make(related.field.model, **kwargs)
-
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
             return "__" in x
@@ -567,15 +561,21 @@ class Baker(Generic[M]):
         # error for non existing fields
         if isinstance(self.fill_in_optional, (tuple, list, set)):
             # parents and relations
-            wrong_fields = set(self.fill_in_optional) - {
+            wrong_fields = {
                 f.name for f in self.get_fields()
-            }
+            } - set(self.fill_in_optional)
             if wrong_fields:
                 raise AttributeError(
                     f"_fill_optional field(s) {list(wrong_fields)} are not "
                     f"related to model {self.model.__name__}"
                 )
 
+        self.iterator_attrs = {
+            k: v for k, v in attrs.items() if isinstance(v, collections.abc.Iterator)
+        }
+        self.model_attrs = {k: v for k, v in attrs.items() if not is_rel_field(k)}
+        self.rel_attrs = {k: v for k, v in attrs.items() if is_rel_field(k)}
+        self.rel_fields = [x.split("__")[0] for x in self.rel_attrs if is_rel_field(x)]
         self.iterator_attrs = {
             k: v for k, v in attrs.items() if isinstance(v, collections.abc.Iterator)
         }
