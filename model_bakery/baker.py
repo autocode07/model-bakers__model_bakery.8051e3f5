@@ -67,7 +67,20 @@ MAX_MANY_QUANTITY = 5
 
 
 def _valid_quantity(quantity: Optional[Union[str, int]]) -> bool:
-    return quantity is not None and (not isinstance(quantity, int) or quantity < 1)
+    """TODO: Implement this function"""
+    if quantity is None:
+        return False  # None is valid (creates single instance)
+    
+    if isinstance(quantity, str):
+        try:
+            quantity = int(quantity)
+        except ValueError:
+            return True  # Invalid: non-numeric string
+    
+    if isinstance(quantity, int):
+        return quantity <= 0  # Invalid if zero or negative
+    
+    return True  # Invalid: any other type
 
 
 def _is_auto_datetime_field(field: Field) -> bool:
