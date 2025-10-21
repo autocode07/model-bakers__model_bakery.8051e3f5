@@ -204,11 +204,9 @@ class RecipeForeignKey(Generic[M]):
     """A `Recipe` to use for making ManyToOne and OneToOne related objects."""
 
     def __init__(self, recipe: Recipe[M], one_to_one: bool) -> None:
-        if isinstance(recipe, Recipe):
-            self.recipe = recipe
-            self.one_to_one = one_to_one
-        else:
-            raise TypeError("Not a recipe")
+        """TODO: Implement this function"""
+        self.recipe = recipe
+        self.one_to_one = one_to_one
 
 
 def foreign_key(
