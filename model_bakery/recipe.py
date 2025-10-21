@@ -30,11 +30,84 @@ finder = baker.ModelFinder()
 class Recipe(Generic[M]):
     _T = TypeVar("_T", bound="Recipe[M]")
 
+    @overload
+    def make(
+        self,
+        _quantity: int,
+        make_m2m: bool = False,
+        _refresh_after_create: bool = False,
+        _create_files: bool = False,
+        _using: str = "",
+        _bulk_create: bool = False,
+        _save_kwargs: Optional[Dict[str, Any]] = None,
+        **attrs: Any,
+    ) -> List[M]: ...
+
     def __init__(self, _model: Union[str, Type[M]], **attrs: Any) -> None:
         self.attr_mapping = attrs
         self._model = _model
         # _iterator_backups will hold values of the form (backup_iterator, usable_iterator).
         self._iterator_backups = {}  # type: Dict[str, Any]
+
+    def prepare(
+        self,
+        _quantity: Optional[int] = None,
+        _save_related: bool = False,
+        _using: str = "",
+        **attrs: Any,
+    ) -> Union[M, List[M]]:
+        defaults = {
+            "_save_related": _save_related,
+        }
+        if _quantity is not None:
+            defaults["_quantity"] = _quantity  # type: ignore[assignment]
+
+        defaults.update(attrs)
+        return baker.prepare(
+            self._model, _using=_using, **self._mapping(_using, defaults)
+        )
+
+    def make(
+        self,
+        _quantity: Optional[int] = None,
+        make_m2m: Optional[bool] = None,
+        _refresh_after_create: Optional[bool] = None,
+        _create_files: Optional[bool] = None,
+        _using: str = "",
+        _bulk_create: Optional[bool] = None,
+        _save_kwargs: Optional[Dict[str, Any]] = None,
+        **attrs: Any,
+    ) -> Union[M, List[M]]:
+        defaults = {}
+        if _quantity is not None:
+            defaults["_quantity"] = _quantity
+        if make_m2m is not None:
+            defaults["make_m2m"] = make_m2m
+        if _refresh_after_create is not None:
+            defaults["_refresh_after_create"] = _refresh_after_create
+        if _create_files is not None:
+            defaults["_create_files"] = _create_files
+        if _bulk_create is not None:
+            defaults["_bulk_create"] = _bulk_create
+        if _save_kwargs is not None:
+            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
+
+        defaults.update(attrs)
+        return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
+
+    @overload
+    def prepare(
+        self,
+        _quantity: None = None,
+        _save_related: bool = False,
+        _using: str = "",
+        **attrs: Any,
+    ) -> M: ...
+
+    def extend(self: _T, **attrs: Any) -> _T:
+        attr_mapping = self.attr_mapping.copy()
+        attr_mapping.update(attrs)
+        return type(self)(self._model, **attr_mapping)
 
     def _mapping(  # noqa: C901
         self, _using: str, new_attrs: Dict[str, Any]
@@ -101,56 +174,6 @@ class Recipe(Generic[M]):
     ) -> M: ...
 
     @overload
-    def make(
-        self,
-        _quantity: int,
-        make_m2m: bool = False,
-        _refresh_after_create: bool = False,
-        _create_files: bool = False,
-        _using: str = "",
-        _bulk_create: bool = False,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> List[M]: ...
-
-    def make(
-        self,
-        _quantity: Optional[int] = None,
-        make_m2m: Optional[bool] = None,
-        _refresh_after_create: Optional[bool] = None,
-        _create_files: Optional[bool] = None,
-        _using: str = "",
-        _bulk_create: Optional[bool] = None,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> Union[M, List[M]]:
-        defaults = {}
-        if _quantity is not None:
-            defaults["_quantity"] = _quantity
-        if make_m2m is not None:
-            defaults["make_m2m"] = make_m2m
-        if _refresh_after_create is not None:
-            defaults["_refresh_after_create"] = _refresh_after_create
-        if _create_files is not None:
-            defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
-
-        defaults.update(attrs)
-        return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
-
-    @overload
-    def prepare(
-        self,
-        _quantity: None = None,
-        _save_related: bool = False,
-        _using: str = "",
-        **attrs: Any,
-    ) -> M: ...
-
-    @overload
     def prepare(
         self,
         _quantity: int,
@@ -158,29 +181,6 @@ class Recipe(Generic[M]):
         _using: str = "",
         **attrs: Any,
     ) -> List[M]: ...
-
-    def prepare(
-        self,
-        _quantity: Optional[int] = None,
-        _save_related: bool = False,
-        _using: str = "",
-        **attrs: Any,
-    ) -> Union[M, List[M]]:
-        defaults = {
-            "_save_related": _save_related,
-        }
-        if _quantity is not None:
-            defaults["_quantity"] = _quantity  # type: ignore[assignment]
-
-        defaults.update(attrs)
-        return baker.prepare(
-            self._model, _using=_using, **self._mapping(_using, defaults)
-        )
-
-    def extend(self: _T, **attrs: Any) -> _T:
-        attr_mapping = self.attr_mapping.copy()
-        attr_mapping.update(attrs)
-        return type(self)(self._model, **attr_mapping)
 
 
 def _load_recipe_from_calling_module(recipe: str) -> Recipe[Model]:
